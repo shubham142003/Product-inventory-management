@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Inventory Management System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-shell">
+        <!-- Header -->
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
+                        <path d="m3.3 7 8.7 5 8.7-5"/>
+                        <path d="M12 22V12"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1>Inventory Manager</h1>
+                    <p class="subtitle">Track stock levels, pricing, and product details</p>
+                </div>
+            </div>
+            <div class="topbar-actions">
+                <span id="connectionStatus" class="status-chip status-connecting">Connecting…</span>
+                <button id="addProductBtn" class="btn btn-primary" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14"/>
+                    </svg>
+                    Add Product
+                </button>
+            </div>
+        </header>
+
+        <!-- Summary Cards -->
+        <section class="stats-grid" aria-label="Inventory summary">
+            <article class="stat-card">
+                <span class="stat-label">Total Products</span>
+                <strong id="statTotalProducts" class="stat-value">0</strong>
+                <span class="stat-hint">Unique SKUs tracked</span>
+            </article>
+            <article class="stat-card">
+                <span class="stat-label">Units in Stock</span>
+                <strong id="statTotalUnits" class="stat-value">0</strong>
+                <span class="stat-hint">Combined quantity</span>
+            </article>
+            <article class="stat-card">
+                <span class="stat-label">Inventory Value</span>
+                <strong id="statTotalValue" class="stat-value">$0.00</strong>
+                <span class="stat-hint">Quantity × unit price</span>
+            </article>
+            <article class="stat-card stat-card-warning">
+                <span class="stat-label">Low / Out of Stock</span>
+                <strong id="statLowStock" class="stat-value">0</strong>
+                <span class="stat-hint">10 or fewer units left</span>
+            </article>
+        </section>
+
+        <!-- Main Card -->
+        <main class="panel">
+            <!-- Toolbar -->
+            <div class="toolbar">
+                <div class="search-box">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"/>
+                        <path d="m21 21-4.3-4.3"/>
+                    </svg>
+                    <input id="searchInput" type="search" placeholder="Search by name, SKU, or category…" autocomplete="off">
+                </div>
+                <div class="filters">
+                    <select id="categoryFilter" aria-label="Filter by category">
+                        <option value="">All Categories</option>
+                    </select>
+                    <select id="stockFilter" aria-label="Filter by stock status">
+                        <option value="">All Stock Status</option>
+                        <option value="in">In Stock (&gt; 10)</option>
+                        <option value="low">Low Stock (1–10)</option>
+                        <option value="out">Out of Stock (0)</option>
+                    </select>
+                    <button id="refreshBtn" class="btn btn-secondary" type="button" title="Refresh inventory">
+                        Refresh
+                    </button>
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>Product</th>
+                            <th>Category</th>
+                            <th class="num">Qty</th>
+                            <th class="num">Unit Price</th>
+                            <th class="num">Total Value</th>
+                            <th>Status</th>
+                            <th class="actions-col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productTableBody">
+                        <tr>
+                            <td colspan="8" class="empty-state">Loading products…</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <footer class="panel-footer">
+                <span id="tableCount">Showing 0 products</span>
+            </footer>
+        </main>
+    </div>
+
+    <!-- Add / Edit Product Modal -->
+    <div id="productModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="modalTitle">Add Product</h2>
+                <button id="closeModalBtn" class="icon-btn" type="button" aria-label="Close modal">&times;</button>
+            </div>
+            <form id="productForm" novalidate>
+                <input type="hidden" id="productId">
+                <div id="formError" class="form-error hidden" role="alert"></div>
+
+                <div class="form-grid">
+                    <div class="field field-full">
+                        <label for="productName">Product Name <span class="req">*</span></label>
+                        <input id="productName" name="name" type="text" maxlength="150" required placeholder="e.g. Wireless Mouse">
+                    </div>
+
+                    <div class="field">
+                        <label for="productSku">SKU <span class="req">*</span></label>
+                        <input id="productSku" name="sku" type="text" maxlength="50" required placeholder="e.g. ELEC-1003">
+                    </div>
+
+                    <div class="field">
+                        <label for="productCategory">Category <span class="req">*</span></label>
+                        <input id="productCategory" name="category" type="text" maxlength="100" required list="categorySuggestions" placeholder="e.g. Electronics">
+                        <datalist id="categorySuggestions"></datalist>
+                    </div>
+
+                    <div class="field">
+                        <label for="productQuantity">Quantity <span class="req">*</span></label>
+                        <input id="productQuantity" name="quantity" type="number" min="0" step="1" required placeholder="0">
+                    </div>
+
+                    <div class="field">
+                        <label for="productPrice">Unit Price ($) <span class="req">*</span></label>
+                        <input id="productPrice" name="price" type="number" min="0" step="0.01" required placeholder="0.00">
+                    </div>
+
+                    <div class="field field-full">
+                        <label for="productDescription">Description</label>
+                        <textarea id="productDescription" name="description" rows="3" maxlength="500" placeholder="Optional product details…"></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button id="cancelModalBtn" class="btn btn-secondary" type="button">Cancel</button>
+                    <button id="saveProductBtn" class="btn btn-primary" type="submit">Save Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <h2 id="deleteModalTitle">Delete Product</h2>
+                <button id="closeDeleteBtn" class="icon-btn" type="button" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete <strong id="deleteProductName"></strong>? This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button id="cancelDeleteBtn" class="btn btn-secondary" type="button">Cancel</button>
+                <button id="confirmDeleteBtn" class="btn btn-danger" type="button">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
